@@ -14,6 +14,7 @@ from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import sync_playwright
 
 from . import config
+from .consulta import ConsultaProcesso, Interrompido
 
 
 def url_indica_logado(url: str) -> bool:
@@ -37,11 +38,33 @@ class SessaoPJe(threading.Thread):
         super().__init__(daemon=True)
         self.eventos = eventos
         self._parar = threading.Event()
+        self._comandos: queue.Queue = queue.Queue()
         self.logado = False
+        self.url_painel = ""
 
     # ---------- API para a interface ----------
     def encerrar(self) -> None:
         self._parar.set()
+
+    def consultar(self, numero: str) -> None:
+        """Pede a consulta de um processo (executada na thread do navegador)."""
+        self._comandos.put(("consultar", numero))
+
+    def _consultar(self, ctx, numero: str) -> None:
+        consulta = ConsultaProcesso(ctx, self._avisar, self._parar.is_set, self.url_painel)
+        try:
+            self._avisar("consulta_ok", consulta.executar(numero))
+        except Interrompido:
+            pass
+        except ValueError as e:
+            self._avisar("consulta_erro", str(e))
+        except Exception as e:  # noqa: BLE001 - mantém a sessão viva após falha na consulta
+            try:
+                pasta = consulta.salvar_diagnostico("erro")
+                detalhe = f"\n\nDiagnóstico salvo em:\n{pasta}"
+            except Exception:  # noqa: BLE001
+                detalhe = ""
+            self._avisar("consulta_erro", f"{e}{detalhe}")
 
     # ---------- internos ----------
     def _avisar(self, tipo: str, msg: str) -> None:
@@ -130,15 +153,23 @@ class SessaoPJe(threading.Thread):
                         )
                         self._avisar("logado", url)
 
-                        # Mantém o navegador aberto para as próximas etapas
+                        self.url_painel = url
+
+                        # Mantém o navegador aberto e atende os comandos da interface
                         while not self._parar.is_set():
                             paginas = self._paginas_abertas(ctx)
                             if not paginas:
                                 break
                             try:
-                                paginas[0].wait_for_timeout(1000)
-                            except PlaywrightError:
-                                time.sleep(0.5)
+                                comando, arg = self._comandos.get_nowait()
+                            except queue.Empty:
+                                try:
+                                    paginas[0].wait_for_timeout(500)
+                                except PlaywrightError:
+                                    time.sleep(0.5)
+                                continue
+                            if comando == "consultar":
+                                self._consultar(ctx, arg)
                         if not self._parar.is_set():
                             self._avisar("status", "Navegador fechado pelo usuário.")
                 finally:

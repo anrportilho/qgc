@@ -7,7 +7,8 @@ Aplicativo desktop para Windows que automatiza tarefas no **PJe do TRT da 9ª Re
 | Etapa | Descrição | Situação |
 |-------|-----------|----------|
 | 1 | Abrir o login do PJe, aguardar o login via PDPJ e detectar o usuário logado | ✅ Concluída |
-| 2 | Consulta de processos (captcha resolvido manualmente pelo usuário) e download de arquivos | 🔜 Próxima |
+| 2a | Consulta de processo de terceiros, com detecção de captcha e espera pelo preenchimento manual | ✅ Concluída |
+| 2b | Download dos arquivos do processo | 🔜 Próxima |
 
 ## Como funciona (etapa 1)
 
@@ -18,6 +19,24 @@ Aplicativo desktop para Windows que automatiza tarefas no **PJe do TRT da 9ª Re
 4. O programa monitora a navegação. Quando o navegador sai das páginas de login/SSO e chega a uma
    página interna de `pje.trt9.jus.br`, a tela muda para **● LOGADO** e aparece um alerta de sucesso.
 5. O navegador continua aberto e autenticado, para as próximas etapas.
+
+## Como funciona (etapa 2a: consulta)
+
+Depois do login, o botão **Consultar** fica disponível. O usuário informa o número do processo
+no padrão CNJ (ex.: `0000011-34.2026.5.09.0651`) e o programa:
+
+1. Clica no binóculo **Consulta Processos de Terceiros**.
+2. Preenche o campo `Número do processo` e clica em **Pesquisar**.
+3. Clica na opção que contém **1º grau**.
+4. Verifica se apareceu captcha:
+   - **Sem captcha:** segue direto.
+   - **Com captcha:** traz a aba para a frente e avisa o usuário. A tela mostra se o captcha
+     está pendente ou já foi preenchido. O programa só continua quando o captcha some da página,
+     ou seja, quando foi aceito. O tempo máximo de espera é de 10 minutos.
+5. Mostra um alerta de que o processo foi aberto.
+
+Se algum passo falhar, o programa salva capturas de tela e o HTML das abas abertas em
+`%LOCALAPPDATA%\PJeAutomacao\diagnostico\`, para ajuste dos seletores.
 
 O navegador da automação usa um **perfil próprio e persistente**, então a sessão é mantida entre execuções:
 
@@ -60,7 +79,9 @@ trabalhista/
 ├── app.py            # Interface (Tkinter): botões Iniciar / Encerrar sessão e status
 ├── pje/
 │   ├── config.py     # URLs, tempos de espera, pastas de perfil e downloads
-│   └── sessao.py     # Controle do navegador (Playwright) e detecção de login
+│   ├── sessao.py     # Controle do navegador (Playwright) e detecção de login
+│   ├── consulta.py   # Consulta de processo de terceiros e tratamento de captcha
+│   └── processo.py   # Validação/formatação do número CNJ
 ├── requirements.txt
 └── build.bat         # Gera o .exe com PyInstaller
 ```

@@ -35,3 +35,7 @@ CANAIS_NAVEGADOR = ("chrome", "msedge")
 PASTA_DADOS = Path(os.environ.get("LOCALAPPDATA", Path.home())) / "PJeAutomacao"
 PASTA_PERFIL = PASTA_DADOS / "perfil"
 PASTA_DOWNLOADS = PASTA_DADOS / "downloads"
+PASTA_DIAGNOSTICO = PASTA_DADOS / "diagnostico"
+
+# Tempo máximo (segundos) aguardando o usuário resolver o captcha
+TEMPO_MAXIMO_CAPTCHA = 10 * 60
