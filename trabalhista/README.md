@@ -27,13 +27,15 @@ no padrão CNJ (ex.: `0000011-34.2026.5.09.0651`) e o programa:
 
 1. Clica no binóculo **Consulta Processos de Terceiros**.
 2. Preenche o campo `Número do processo` e clica em **Pesquisar**.
-3. Clica na opção que contém **1º grau**.
-4. Verifica se apareceu captcha:
+3. Na tabela de resultados, clica no link do processo
+   (`/consultaprocessual/detalhe-processo/<número>`), que abre em uma nova aba.
+4. Clica na opção que contém **1º grau**.
+5. Verifica se apareceu captcha:
    - **Sem captcha:** segue direto.
    - **Com captcha:** traz a aba para a frente e avisa o usuário. A tela mostra se o captcha
      está pendente ou já foi preenchido. O programa só continua quando o captcha some da página,
      ou seja, quando foi aceito. O tempo máximo de espera é de 10 minutos.
-5. Mostra um alerta de que o processo foi aberto.
+6. Mostra um alerta de que o processo foi aberto.
 
 Se algum passo falhar, o programa salva capturas de tela e o HTML das abas abertas em
 `%LOCALAPPDATA%\PJeAutomacao\diagnostico\`, para ajuste dos seletores.

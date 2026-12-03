@@ -3,8 +3,9 @@
 Fluxo:
   1. Clica no binóculo "Consulta Processos de Terceiros".
   2. Preenche o campo "Número do processo" e clica em Pesquisar.
-  3. Clica na opção que contém "1º grau".
-  4. Se aparecer captcha, espera o usuário preencher e confirmar; senão segue direto.
+  3. Na tabela de resultados, clica no link do processo (abre em nova aba).
+  4. Clica na opção que contém "1º grau".
+  5. Se aparecer captcha, espera o usuário preencher e confirmar; senão segue direto.
 
 Tudo aqui roda na thread do Playwright (SessaoPJe).
 """
@@ -204,6 +205,22 @@ class ConsultaProcesso:
         campo.press("Enter")
         return pg
 
+    def _abrir_processo(self, pg, numero_fmt: str):
+        """Clica no link do processo na tabela de resultados (abre em nova aba)."""
+        self.avisar("status", "Abrindo o processo na lista de resultados...")
+        # Ex.: <a target="_blank" href="/consultaprocessual/detalhe-processo/0000011-34.2026.5.09.0651">
+        estrategias = [
+            lambda p: p.locator(f'a[href*="detalhe-processo/{numero_fmt}"]'),
+            lambda p: p.locator(f'a[href*="detalhe-processo/{somente_digitos(numero_fmt)}"]'),
+            # O aria-label do link contém "Número do processo: <número>"
+            lambda p: p.get_by_role("link", name=re.compile(re.escape(numero_fmt))),
+        ]
+        achado = self._esperar(lambda: self._achar(estrategias, [pg]), 30)
+        if not achado:
+            raise ConsultaErro(f"O processo {numero_fmt} não apareceu na lista de resultados. "
+                               "Verifique se o processo existe.")
+        return self._clicar_e_seguir(*achado)
+
     def _escolher_1_grau(self, pg):
         self.avisar("status", "Selecionando a opção '1º grau'...")
         # Primeiro, elementos clicáveis / dentro de diálogos e listas de resultado;
@@ -282,10 +299,11 @@ class ConsultaProcesso:
         self._abrir_consulta_terceiros()
         pg, campo = self._preencher_numero(numero_fmt)
         pg = self._pesquisar(pg, campo)
+        pg = self._abrir_processo(pg, numero_fmt)
         pg_grau = self._escolher_1_grau(pg)
         if pg_grau is None:
             if not self._estado_captcha(self._paginas()[-1])["presente"]:
-                raise ConsultaErro("A opção '1º grau' não apareceu. Verifique se o processo existe.")
+                raise ConsultaErro("A opção '1º grau' não apareceu depois de abrir o processo.")
             pg_grau = self._paginas()[-1]
         teve_captcha = self._tratar_captcha(pg_grau)
         try:
